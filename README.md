@@ -154,9 +154,6 @@ hidrocarburos/
 ├── reports/                            # Generated outputs and analytical documentation
 │   ├── figures/                        # High-resolution publication plots (*.png)
 │   └── metrics/                        # Quantitative evaluation summaries and SHAP rankings (*.csv)
-│
-└── agents/                             # Agentic specifications and research requirements
-    └── agents.md                       # Comprehensive data science specification & roadmap
 ```
 
 ---
