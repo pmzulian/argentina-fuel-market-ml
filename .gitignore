@@ -26,12 +26,9 @@ htmlcov/
 .DS_Store
 Thumbs.db
 
-data/raw/*
-!data/raw/.gitkeep
-data/processed/*
-!data/processed/.gitkeep
-data/datasets/*
-!data/datasets/.gitkeep
+data/raw/serie-mensual-1.csv
+data/raw/serie-mensual-2.csv
+data/raw/precios-historicos.csv
 
 /raw/*
 !/raw/.gitkeep

@@ -44,8 +44,13 @@ for folder in [RAW_DATA_DIR, PROCESSED_DATA_DIR, DATASETS_DIR, MODELS_DIR, REPOR
 
 # Key Filepaths
 RAW_HIDROCARBUROS_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_hidrocarburos", "data/raw/hidrocarburos.csv")
+RAW_RETAIL_FUEL_PRICES_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_retail_fuel_prices", "data/raw/precios-historicos.csv")
+RAW_MACRO_METADATA_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_macro_metadata", "data/raw/series-tiempo-metadatos.csv")
+RAW_CATALOG_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_catalog", "data/raw/catalogo_series_mensuales.csv")
+RAW_CATALOG_ENRICHED_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_catalog_enriched", "data/raw/catalogo_series_mensuales_enriquecido.csv")
 PROCESSED_HIDROCARBUROS_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_hidrocarburos", "data/processed/hidrocarburos_limpio.csv")
 PROCESSED_MACRO_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_macro", "data/processed/series_macro_filtradas.csv")
+PROCESSED_OIL_PRICES_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_oil_prices", "data/processed/precios_petroleo_internacional.csv")
 MASTER_DATASET_PATH = PROJECT_ROOT / _config.get("paths", {}).get("master_dataset", "data/datasets/dataset_ml_hidrocarburos.csv")
 VARIABLE_RANKING_PATH = PROJECT_ROOT / _config.get("paths", {}).get("variable_ranking", "data/processed/ranking_macroeconomico_hidrocarburos.csv")
 
@@ -56,6 +61,14 @@ TARGETS = _config.get("targets", [
     "produccion_petroleo",
     "produccion_gas",
 ])
+
+# Primary forecasting objective: internal fuel prices (see agents.md addendum).
+PRICE_TARGETS = _config.get("price_targets", [
+    "precio_gasoil",
+    "precio_nafta",
+])
+
+FORECAST_HORIZONS = _config.get("forecast_horizons", [1, 3, 6, 12])
 
 SPLITS = _config.get("splits", {
     "train_start": "1993-01-01",
