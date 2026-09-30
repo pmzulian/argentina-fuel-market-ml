@@ -9,7 +9,7 @@
 [![Status](https://img.shields.io/badge/Status-In%20Active%20Development-success.svg)]()
 
 > **Machine Learning and Advanced Time Series Forecasting platform for the Argentine Hydrocarbons and Energy Sector.**
-> Integrates monthly domestic energy series (1993–2026) with over 6,000 macroeconomic indicators (EMAE, IPI, ISAC, Freight, Automotive, Electricity) to forecast fuel demand and hydrocarbon production with high precision and full model interpretability (TreeSHAP).
+> Integrates monthly domestic energy series (1993–2026) with over 6,000 macroeconomic indicators (EMAE, IPI, ISAC, Freight, Automotive, Electricity) to forecast fuel prices, demand and hydrocarbon production with high precision and full model interpretability (TreeSHAP).
 
 ---
 
@@ -26,16 +26,20 @@ This project delivers an end-to-end, reproducible Data Science and Machine Learn
 
 ---
 
-## 🎯 Target Variables
+## 🎯 Forecasting Objectives
 
-The platform models four core monthly national time series:
+The study compares two forecasting tracks. **Internal fuel prices are the primary objective**; fuel demand and hydrocarbon production form a secondary track.
 
-| Target Variable | Domain Name | Units | Scope | Key Market Driver |
-| :--- | :--- | :--- | :--- | :--- |
-| `venta_gasoil` | Venta de Gas Oil | $m^3$ | Provincial & National Aggregates | Heavy transport, agricultural harvest, industry |
-| `venta_nafta` | Venta de Nafta (Total) | $m^3$ | Provincial & National Aggregates | Urban mobility, automotive fleet, retail income |
-| `produccion_petroleo` | Producción de Petróleo Crudo | $m^3$ | National (Vaca Muerta & basins) | Upstream CAPEX, crude export parity, drilling |
-| `produccion_gas` | Producción de Gas Natural | $Mm^3$ | National (Basins & gas pipelines) | Winter heating seasonality, thermal power plants |
+| Priority | Target Variables | Forecast Horizons |
+| :--- | :--- | :--- |
+| Primary: internal fuel prices | `precio_gasoil`, `precio_nafta` | 1, 3, 6, and 12 months ahead |
+| Secondary: demand and production | `venta_gasoil`, `venta_nafta`, `produccion_petroleo`, `produccion_gas` | 1, 3, 6, and 12 months ahead |
+
+### Leakage prevention
+
+At forecast origin `t`, each model predicts its target at `t+h` using only information available at `t`. Historical prices, sales, production, and macroeconomic indicators enter as lagged features (`lag >= 1`); contemporaneous values of these core market series are excluded. This applies symmetrically: price at time `t` cannot be used to predict same-month demand, and same-month demand or production cannot be used to predict price. Future calendar features remain valid because they are known in advance.
+
+This design preserves demand forecasting as a valid Machine Learning problem while making the price forecast the main research question. The two tracks are evaluated separately by target and horizon against time-series baselines.
 
 ---
 
@@ -44,9 +48,9 @@ The platform models four core monthly national time series:
 ```mermaid
 flowchart TD
     subgraph Data_Sources["1. Raw Data Sources"]
-        A1["Raw Energy Panel<br/>(hidrocarburos.csv)"]
-        A2["Macroeconomic Series<br/>(serie-mensual-*.csv)"]
-        A3["Metadata Catalog<br/>(series-tiempo-metadatos.csv)"]
+        A1["Raw Energy Panel<br/>(hidrocarburos.csv)<br/>fetch_raw_hidrocarburos.py"]
+        A2["Macroeconomic Series<br/>(serie-mensual-*.csv)<br/>fetch_raw_macro.py"]
+        A3["Metadata Catalog<br/>(series-tiempo-metadatos.csv)<br/>build_series_catalog.py"]
     end
 
     subgraph Preprocessing["2. Ingestion & Preprocessing"]
@@ -124,6 +128,10 @@ hidrocarburos/
 │   │
 │   ├── data/                           # Data extraction and cleaning pipelines
 │   │   ├── __init__.py
+│   │   ├── fetch_raw_hidrocarburos.py  # Downloads hidrocarburos.csv from economia.gob.ar
+│   │   ├── fetch_raw_macro.py          # Downloads the macro values dump + metadata (datos.gob.ar)
+│   │   ├── build_series_catalog.py     # Builds the technical + enriched series catalog
+│   │   ├── fetch_external_prices.py    # Downloads Brent/WTI monthly prices (FRED/IMF)
 │   │   ├── clean_hidrocarburos.py      # Cleans raw energy panel and builds national tables
 │   │   ├── clean_macro.py              # Ingests, normalizes, and filters macroeconomic indicators
 │   │   └── make_dataset.py             # Joins targets and exogeneous features into master panel
@@ -226,12 +234,51 @@ pip install -r requirements.txt
 pip install -e .
 ```
 
-### 4. Organize Raw Data
-Place your raw CSV files in `data/raw/`:
-* `data/raw/hidrocarburos.csv`
-* `data/raw/serie-mensual-1.csv`
-* `data/raw/serie-mensual-2.csv`
-* `data/raw/series-tiempo-metadatos.csv`
+### 4. Fetch Raw Data
+This repository does **not** commit the two heaviest raw macro dumps (`serie-mensual-1.csv`, `serie-mensual-2.csv`, ~74 MB combined); every other raw/processed artifact is versioned directly. Reproduce everything from the original public sources with:
+
+```bash
+# 1. Hydrocarbons panel (Secretaría de Energía, via Ministerio de Economía)
+python -m src.data.fetch_raw_hidrocarburos
+
+# 2. Macroeconomic series bulk dump + metadata (datos.gob.ar Series de Tiempo API)
+python -m src.data.fetch_raw_macro
+
+# 3. Technical + enriched series catalog (see "Data Sourcing & Reproducibility" below)
+python -m src.data.build_series_catalog
+
+# 4. Historical retail prices for gasoline, diesel, and CNG
+python -m src.data.fetch_retail_fuel_prices
+
+# 5. International Brent/WTI oil prices (FRED / IMF)
+python -m src.data.fetch_external_prices
+```
+
+Government endpoints (`*.gob.ar`, `apis.datos.gob.ar`) sit behind Cloudflare and occasionally fail or time out; each script retries automatically, but re-running the command after a failure usually resolves it.
+
+---
+
+## 📡 Data Sourcing & Reproducibility
+
+| File | Source | Fetch Script | Versioned in Git? |
+| :--- | :--- | :--- | :--- |
+| `data/raw/hidrocarburos.csv` | [Ministerio de Economía open-data catalog](https://www.economia.gob.ar/catalogo-sspmi/nuevo_dataset/hidrocarburos.csv) (Secretaría de Energía) | `fetch_raw_hidrocarburos.py` | ✅ Yes (5 MB) |
+| `data/raw/serie-mensual-1.csv`, `serie-mensual-2.csv` | [datos.gob.ar Series de Tiempo API](https://apis.datos.gob.ar/series/api/dump/series-tiempo-valores-csv.zip) (bulk values dump) | `fetch_raw_macro.py` | ❌ No (~74 MB combined, too heavy for the repo) |
+| `data/raw/series-tiempo-metadatos.csv` | [datos.gob.ar Series de Tiempo API](https://apis.datos.gob.ar/series/api/dump/series-tiempo-metadatos.csv) (metadata dump) | `fetch_raw_macro.py` | ✅ Yes |
+| `data/raw/catalogo_series_mensuales.csv`, `catalogo_series_mensuales_enriquecido.csv` | Derived from the two files above | `build_series_catalog.py` | ✅ Yes |
+| `data/raw/precios-historicos.csv` | [Secretaría de Energía: Precios en Surtidor, Resolution 314/2016](https://datos.energia.gob.ar/dataset/precios-en-surtidor) (historical station-level prices) | `fetch_retail_fuel_prices.py` | ❌ No (~777 MB; regenerate with the script) |
+| `data/processed/precios_petroleo_internacional.csv` | [FRED (IMF Primary Commodity Prices)](https://fred.stlouisfed.org/) — `POILBREUSDM`, `POILWTIUSDM` | `fetch_external_prices.py` | ✅ Yes |
+
+The historical retail-price resource reports station-level price changes in ARS/liter for regular and premium gasoline, diesel grades 2 and 3, and CNG. It contains repeated day/night reporting and some out-of-range dates or non-positive prices; validate these before deriving monthly targets. The current-price CSV is a snapshot, so the downloader uses the separate historical resource.
+
+### From raw dumps to the series catalog
+
+`serie-mensual-1.csv` and `serie-mensual-2.csv` are two size-manageable parts of the complete long-format values dump (`serie_id`, `indice_tiempo`, `valor`, `indice_tiempo_frecuencia`); despite the filenames, the source includes multiple frequencies. `build_series_catalog.py` reproduces the original cataloguing process in two steps:
+
+1. **Technical catalog** (`catalogo_series_mensuales.csv`): groups all observations by `serie_id` and computes coverage metrics — `obs` (observation count), `fecha_min`, `fecha_max`, `freq`, and `origen` (source file). This answers, for every series, how many observations exist, since when, until when, and whether coverage is sufficient for predictive analysis.
+2. **Enrichment** (`catalogo_series_mensuales_enriquecido.csv`): left-joins the technical catalog with `series-tiempo-metadatos.csv` on `serie_id`, adding semantic metadata — `serie_titulo`, `serie_unidades`, `serie_descripcion`, `dataset_titulo`, `dataset_tema`, `dataset_fuente`, `serie_indice_inicio`, `serie_indice_final`.
+
+The enriched catalog is what makes it possible to identify relevant macroeconomic indicators, filter out series with insufficient temporal coverage, and understand the economic meaning of each series before selecting features for modeling. The raw dump and catalog preserve all reported frequencies; `clean_macro.py` filters observations to monthly frequency (`R/P1M`) before building the modeling matrix. Priority families evaluated during exploration: economic activity (EMAE), industrial production (IPI), construction (ISAC, cement dispatch), transport (freight, rail, automotive), the automotive sector (registrations), energy (electricity demand), agroindustry (agricultural/livestock/dairy output), and foreign trade (exports/imports).
 
 ---
 
@@ -308,6 +355,4 @@ This project is licensed under the **MIT License** — see the [LICENSE](LICENSE
 
 ## 👥 Contributors & Contact
 
-Developed by **Energia-Digital** as part of the Advanced Analytics & Machine Learning initiative for the Energy Sector in Argentina.
-
-For questions, feedback, or collaborations, please open an issue or submit a pull request.
+Developed by **Pablo Martín ZULIÁN** as part of the Advanced Analytics & Machine Learning initiative for the Energy Sector in Argentina.
