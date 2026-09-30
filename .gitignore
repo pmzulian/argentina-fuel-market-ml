@@ -29,6 +29,7 @@ Thumbs.db
 data/raw/serie-mensual-1.csv
 data/raw/serie-mensual-2.csv
 data/raw/precios-historicos.csv
+data/processed/retail_station_month_latest_reports.csv
 
 /raw/*
 !/raw/.gitkeep
