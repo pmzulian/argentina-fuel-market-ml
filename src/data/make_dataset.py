@@ -1,0 +1,88 @@
+"""Master dataset builder module.
+
+Integrates cleaned hydrocarbons time-series with exogeneous macroeconomic
+features into a unified monthly modeling dataset. Corresponds to Section 5 of agents.md.
+"""
+
+from pathlib import Path
+from typing import Optional
+import pandas as pd
+
+from src.config import (
+    PROCESSED_HIDROCARBUROS_PATH,
+    PROCESSED_MACRO_PATH,
+    PROCESSED_OIL_PRICES_PATH,
+    MASTER_DATASET_PATH,
+)
+from src.utils.helpers import setup_logger
+
+logger = setup_logger("make_dataset")
+
+
+def build_master_dataset(
+    hydro_path: Optional[Path] = None,
+    macro_path: Optional[Path] = None,
+    oil_path: Optional[Path] = None,
+    output_path: Optional[Path] = None,
+) -> pd.DataFrame:
+    """Merge hydrocarbons targets, macroeconomic indicators, and international oil
+    prices (Brent/WTI, when available) into a single monthly modeling panel.
+
+    Args:
+        hydro_path: Path to cleaned hydrocarbons wide CSV.
+        macro_path: Path to filtered macroeconomic wide CSV.
+        oil_path: Path to the external Brent/WTI monthly CSV (see fetch_external_prices.py).
+        output_path: Destination path for the master ML dataset.
+
+    Returns:
+        Consolidated master DataFrame indexed by datetime.
+    """
+    h_path = hydro_path or PROCESSED_HIDROCARBUROS_PATH
+    m_path = macro_path or PROCESSED_MACRO_PATH
+    o_path = oil_path or PROCESSED_OIL_PRICES_PATH
+    out_path = output_path or MASTER_DATASET_PATH
+
+    if not h_path.exists():
+        raise FileNotFoundError(
+            f"Processed hydrocarbons file not found at: {h_path}. "
+            "Please run clean_hidrocarburos.py first."
+        )
+
+    logger.info(f"Loading processed hydrocarbons from {h_path}...")
+    df_hydro = pd.read_csv(h_path, index_col=0, parse_dates=True)
+
+    if m_path.exists():
+        logger.info(f"Loading processed macroeconomic features from {m_path}...")
+        df_macro = pd.read_csv(m_path, index_col=0, parse_dates=True)
+        master = df_hydro.join(df_macro, how="left")
+    else:
+        logger.warning(
+            f"Macroeconomic file not found at {m_path}. "
+            "Proceeding with hydrocarbons features only."
+        )
+        master = df_hydro
+
+    if o_path.exists():
+        logger.info(f"Loading external Brent/WTI oil prices from {o_path}...")
+        df_oil = pd.read_csv(o_path, index_col=0, parse_dates=True)
+        master = master.join(df_oil, how="left")
+    else:
+        logger.warning(
+            f"External oil price file not found at {o_path}. "
+            "Run fetch_external_prices.py to enable Brent/WTI features."
+        )
+
+    master = master.sort_index()
+    master.index.name = "fecha"
+
+    out_path.parent.mkdir(parents=True, exist_ok=True)
+    master.to_csv(out_path)
+    logger.info(f"Master dataset created successfully with shape {master.shape} at: {out_path}")
+    return master
+
+
+if __name__ == "__main__":
+    try:
+        build_master_dataset()
+    except FileNotFoundError as err:
+        logger.warning(f"Master dataset construction paused: {err}")
