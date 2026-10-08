@@ -51,6 +51,9 @@ RAW_CATALOG_ENRICHED_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_cat
 PROCESSED_HIDROCARBUROS_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_hidrocarburos", "data/processed/hidrocarburos_limpio.csv")
 PROCESSED_MACRO_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_macro", "data/processed/series_macro_filtradas.csv")
 PROCESSED_OIL_PRICES_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_oil_prices", "data/processed/precios_petroleo_internacional.csv")
+PROCESSED_EXTERNAL_MACRO_PATH = PROJECT_ROOT / _config.get("paths", {}).get("processed_external_macro", "data/processed/indicadores_macro_externos.csv")
+RAW_IPC_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_ipc", "data/raw/ipc_nacional.csv")
+RAW_EXCHANGE_RATE_PATH = PROJECT_ROOT / _config.get("paths", {}).get("raw_exchange_rate", "data/raw/tipo_cambio_mayorista_diario.csv")
 MASTER_DATASET_PATH = PROJECT_ROOT / _config.get("paths", {}).get("master_dataset", "data/datasets/dataset_ml_hidrocarburos.csv")
 VARIABLE_RANKING_PATH = PROJECT_ROOT / _config.get("paths", {}).get("variable_ranking", "data/processed/ranking_macroeconomico_hidrocarburos.csv")
 

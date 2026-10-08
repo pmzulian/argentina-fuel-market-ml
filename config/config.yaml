@@ -21,6 +21,9 @@ paths:
   processed_hidrocarburos: "data/processed/hidrocarburos_limpio.csv"
   processed_macro: "data/processed/series_macro_filtradas.csv"
   processed_oil_prices: "data/processed/precios_petroleo_internacional.csv"
+  processed_external_macro: "data/processed/indicadores_macro_externos.csv"
+  raw_ipc: "data/raw/ipc_nacional.csv"
+  raw_exchange_rate: "data/raw/tipo_cambio_mayorista_diario.csv"
   master_dataset: "data/datasets/dataset_ml_hidrocarburos.csv"
   variable_ranking: "data/processed/ranking_macroeconomico_hidrocarburos.csv"
 

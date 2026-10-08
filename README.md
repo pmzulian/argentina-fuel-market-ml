@@ -57,12 +57,13 @@ flowchart TD
         A3["Metadata Catalog<br/>(series-tiempo-metadatos.csv)<br/>build_series_catalog.py"]
         A4["Retail Pump Prices<br/>(precios-historicos.csv)<br/>fetch_retail_fuel_prices.py"]
         A5["Brent/WTI Monthly Benchmarks<br/>(FRED / IMF)"]
+        A6["National CPI + Wholesale FX<br/>(INDEC / BCRA APIs)"]
     end
 
     subgraph Preprocessing["2. Ingestion & Preprocessing"]
         B1["src.data.clean_hidrocarburos<br/>- Date parsing & typing<br/>- Panel to National Table"]
         B2["src.data.clean_macro<br/>- Decimal normalization (, to .)<br/>- Deduplication & Priority Filter"]
-        B3["src.data.make_dataset<br/>- Hydrocarbons + macro + oil benchmarks"]
+        B3["src.data.make_dataset<br/>- Hydrocarbons + macro + oil + CPI/FX"]
         B4["retail_fuel_prices_eda.ipynb<br/>- Quality checks by station/product<br/>- Exploratory monthly proxy by grade"]
         B5["Exploratory monthly join<br/>- Match dates and report coverage<br/>- Partial overlap only"]
     end
@@ -90,6 +91,7 @@ flowchart TD
     A3 --> B2
     A4 --> B4
     A5 --> B3
+    A6 --> B3
     B1 --> B3
     B2 --> B3
     B3 --> B5
@@ -146,6 +148,7 @@ hidrocarburos/
 │   │   ├── fetch_retail_fuel_prices.py # Streams the historical station-level pump-price CSV
 │   │   ├── build_series_catalog.py     # Builds the technical + enriched series catalog
 │   │   ├── fetch_external_prices.py    # Downloads Brent/WTI monthly prices (FRED/IMF)
+│   │   ├── fetch_external_macro.py     # Downloads national CPI and daily wholesale FX (INDEC/BCRA)
 │   │   ├── clean_hidrocarburos.py      # Cleans raw energy panel and builds national tables
 │   │   ├── clean_macro.py              # Ingests, normalizes, and filters macroeconomic indicators
 │   │   └── make_dataset.py             # Joins targets and exogeneous features into master panel
@@ -153,6 +156,7 @@ hidrocarburos/
 │   ├── features/                       # Feature engineering and quantitative selection
 │   │   ├── __init__.py
 │   │   ├── calendar.py                 # Calendar, seasonal, and cyclical trigonometric features
+│   │   ├── forecasting.py              # Lagged predictors and leakage-safe forecast matrices
 │   │   ├── lags.py                     # Lags (1, 3, 6, 12), rolling statistics, and growth rates
 │   │   └── selection.py                # Cross-correlation screening and multi-target ranking
 │   │
@@ -292,9 +296,32 @@ Government endpoints (`*.gob.ar`, `apis.datos.gob.ar`) sit behind Cloudflare and
 | `data/raw/catalogo_series_mensuales.csv`, `catalogo_series_mensuales_enriquecido.csv` | Derived from the two files above | `build_series_catalog.py` | ✅ Yes |
 | `data/raw/precios-historicos.csv` | [Secretaría de Energía: Precios en Surtidor, Resolution 314/2016](https://datos.energia.gob.ar/dataset/precios-en-surtidor) (historical station-level prices) | `fetch_retail_fuel_prices.py` | ❌ No (~777 MB; regenerate with the script) |
 | `data/processed/precios_petroleo_internacional.csv` | [FRED (IMF Primary Commodity Prices)](https://fred.stlouisfed.org/) — `POILBREUSDM`, `POILWTIUSDM` | `fetch_external_prices.py` | ✅ Yes |
+| `data/raw/ipc_nacional.csv` | [INDEC CPI National General Index](https://datos.gob.ar/series/148.3_INIVELNAL_DICI_M_26), delivered by Datos Argentina API — `148.3_INIVELNAL_DICI_M_26` | `fetch_external_macro.py` | ❌ No (regenerate with the script) |
+| `data/raw/tipo_cambio_mayorista_diario.csv` | [BCRA Statistics API v4](https://www.bcra.gob.ar/apis-banco-central/) — Monetary series 5, wholesale reference rate (ARS/USD) | `fetch_external_macro.py` | ❌ No (regenerate with the script) |
+| `data/processed/indicadores_macro_externos.csv` | Monthly national CPI index, month-over-month CPI inflation, and average monthly BCRA wholesale FX | `fetch_external_macro.py` | ❌ No (regenerate with the script) |
 | `data/processed/hidrocarburos_limpio.csv` | Cleaned national monthly hydrocarbons series derived from `data/raw/hidrocarburos.csv` | `python -m src.data.clean_hidrocarburos` | ✅ Yes |
 | `data/processed/series_macro_filtradas.csv` | Filtered monthly macroeconomic indicators derived from the datos.gob.ar dumps and metadata | `python -m src.data.clean_macro` | ✅ Yes |
-| `data/datasets/dataset_ml_hidrocarburos.csv` | Monthly hydrocarbons, macroeconomic, and Brent/WTI master table | `python -m src.data.make_dataset` | ✅ Yes |
+| `data/datasets/dataset_ml_hidrocarburos.csv` | Monthly hydrocarbons, macroeconomic, Brent/WTI, CPI, inflation, and wholesale FX master table | `python -m src.data.make_dataset` | ✅ Yes |
+
+### Official CPI and exchange-rate refresh
+
+`src.data.fetch_external_macro` downloads the national CPI general index from
+INDEC's monthly series API (Datos Argentina series
+`148.3_INIVELNAL_DICI_M_26`) and daily wholesale reference exchange rates from
+the BCRA Statistics API v4 (monetary series `5`). It saves the source observations
+to `data/raw/ipc_nacional.csv` and `data/raw/tipo_cambio_mayorista_diario.csv`,
+then creates `data/processed/indicadores_macro_externos.csv` with:
+
+- `ipc_nivel_general`: monthly national CPI index, base December 2016 = 100.
+- `inflacion_mensual_pct`: month-over-month percentage change derived from that index.
+- `tipo_cambio_mayorista_promedio_ars_usd`: arithmetic average of daily BCRA values per month.
+
+The CPI history starts in December 2016; the wholesale FX history starts in
+March 2002. The API refreshes the available observations through the current
+date. The master builder left-joins these features on month and does not discard
+earlier hydrocarbon observations. For forecasting, use only lagged values:
+monthly CPI is published after its reference month, so contemporaneous CPI
+must not be treated as known at that month's forecast origin.
 
 The historical retail-price resource reports station-level price changes in ARS/liter for regular and premium gasoline, diesel grades 2 and 3, and CNG. It contains repeated day/night reporting and some out-of-range dates or non-positive prices; validate these before deriving monthly targets. The current-price CSV is a snapshot, so the downloader uses the separate historical resource.
 
@@ -333,10 +360,14 @@ python -m src.data.clean_hidrocarburos
 # 2. Ingest and filter macroeconomic series
 python -m src.data.clean_macro
 
-# 3. Construct unified master dataset
+# 3. Download international oil, CPI, and exchange-rate series
+python -m src.data.fetch_external_prices
+python -m src.data.fetch_external_macro
+
+# 4. Construct unified master dataset
 python -m src.data.make_dataset
 
-# 4. Train models for all target variables
+# 5. Train models for all target variables
 python -m src.models.train
 ```
 

@@ -12,6 +12,7 @@ from src.config import (
     PROCESSED_HIDROCARBUROS_PATH,
     PROCESSED_MACRO_PATH,
     PROCESSED_OIL_PRICES_PATH,
+    PROCESSED_EXTERNAL_MACRO_PATH,
     MASTER_DATASET_PATH,
 )
 from src.utils.helpers import setup_logger
@@ -24,14 +25,18 @@ def build_master_dataset(
     macro_path: Optional[Path] = None,
     oil_path: Optional[Path] = None,
     output_path: Optional[Path] = None,
+    external_macro_path: Optional[Path] = None,
 ) -> pd.DataFrame:
     """Merge hydrocarbons targets, macroeconomic indicators, and international oil
-    prices (Brent/WTI, when available) into a single monthly modeling panel.
+    prices (Brent/WTI, when available), and recent CPI/FX features into a
+    single monthly modeling panel.
 
     Args:
         hydro_path: Path to cleaned hydrocarbons wide CSV.
         macro_path: Path to filtered macroeconomic wide CSV.
         oil_path: Path to the external Brent/WTI monthly CSV (see fetch_external_prices.py).
+        external_macro_path: Path to monthly CPI/inflation/FX features
+            (see fetch_external_macro.py).
         output_path: Destination path for the master ML dataset.
 
     Returns:
@@ -40,6 +45,7 @@ def build_master_dataset(
     h_path = hydro_path or PROCESSED_HIDROCARBUROS_PATH
     m_path = macro_path or PROCESSED_MACRO_PATH
     o_path = oil_path or PROCESSED_OIL_PRICES_PATH
+    e_path = external_macro_path or PROCESSED_EXTERNAL_MACRO_PATH
     out_path = output_path or MASTER_DATASET_PATH
 
     if not h_path.exists():
@@ -70,6 +76,16 @@ def build_master_dataset(
         logger.warning(
             f"External oil price file not found at {o_path}. "
             "Run fetch_external_prices.py to enable Brent/WTI features."
+        )
+
+    if e_path.exists():
+        logger.info(f"Loading recent CPI and FX features from {e_path}...")
+        df_external_macro = pd.read_csv(e_path, index_col=0, parse_dates=True)
+        master = master.join(df_external_macro, how="left")
+    else:
+        logger.warning(
+            f"External CPI/FX file not found at {e_path}. "
+            "Run fetch_external_macro.py to enable these features."
         )
 
     master = master.sort_index()
