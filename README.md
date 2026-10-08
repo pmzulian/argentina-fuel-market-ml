@@ -292,6 +292,9 @@ Government endpoints (`*.gob.ar`, `apis.datos.gob.ar`) sit behind Cloudflare and
 | `data/raw/catalogo_series_mensuales.csv`, `catalogo_series_mensuales_enriquecido.csv` | Derived from the two files above | `build_series_catalog.py` | ✅ Yes |
 | `data/raw/precios-historicos.csv` | [Secretaría de Energía: Precios en Surtidor, Resolution 314/2016](https://datos.energia.gob.ar/dataset/precios-en-surtidor) (historical station-level prices) | `fetch_retail_fuel_prices.py` | ❌ No (~777 MB; regenerate with the script) |
 | `data/processed/precios_petroleo_internacional.csv` | [FRED (IMF Primary Commodity Prices)](https://fred.stlouisfed.org/) — `POILBREUSDM`, `POILWTIUSDM` | `fetch_external_prices.py` | ✅ Yes |
+| `data/processed/hidrocarburos_limpio.csv` | Cleaned national monthly hydrocarbons series derived from `data/raw/hidrocarburos.csv` | `python -m src.data.clean_hidrocarburos` | ✅ Yes |
+| `data/processed/series_macro_filtradas.csv` | Filtered monthly macroeconomic indicators derived from the datos.gob.ar dumps and metadata | `python -m src.data.clean_macro` | ✅ Yes |
+| `data/datasets/dataset_ml_hidrocarburos.csv` | Monthly hydrocarbons, macroeconomic, and Brent/WTI master table | `python -m src.data.make_dataset` | ✅ Yes |
 
 The historical retail-price resource reports station-level price changes in ARS/liter for regular and premium gasoline, diesel grades 2 and 3, and CNG. It contains repeated day/night reporting and some out-of-range dates or non-positive prices; validate these before deriving monthly targets. The current-price CSV is a snapshot, so the downloader uses the separate historical resource.
 
