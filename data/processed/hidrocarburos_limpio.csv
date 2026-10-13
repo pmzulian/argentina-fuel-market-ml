@@ -1,4 +1,4 @@
-indice_tiempo,venta_gasoil,Nafta,produccion_gas,produccion_petroleo,Gas natural,Petróleo crudo
+indice_tiempo,venta_gasoil,venta_nafta,produccion_gas,produccion_petroleo,precio_gas_interno,precio_crudo_interno
 1993-01-01,,,,,,94.87162375443734
 1993-02-01,,,,,,96.75710704092974
 1993-03-01,,,,,,99.67535079331884
