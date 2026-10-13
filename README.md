@@ -346,7 +346,7 @@ jupyter lab
 Execute the notebooks in sequence:
 1. `notebooks/01_exploratory_data_analysis.ipynb` — Comprehensive EDA and dataset profiling.
 2. `notebooks/retail_fuel_prices_eda.ipynb` — Retail-price validation, EDA by grade, and pilot temporal backtesting.
-3. `notebooks/02_macroeconomic_integration.ipynb` — Macroeconomic data cleaning and pivoting.
+3. `notebooks/02_macroeconomic_integration.ipynb` — Audit the master dataset's date range, missingness, and macroeconomic feature coverage; run the CLI data pipelines first.
 4. `notebooks/03_feature_engineering_selection.ipynb` — Lag creation and correlation ranking.
 5. `notebooks/04_model_training_forecasting.ipynb` — ML model fitting, evaluation, and SHAP analysis.
 
