@@ -1,6 +1,4 @@
 """Quantitative feature selection and cross-correlation ranking module.
-
-Corresponds to Section 6 of agents.md.
 """
 
 from pathlib import Path
@@ -26,6 +24,7 @@ def evaluate_lagged_correlations(
     feature_col: str,
     target_col: str,
     lags: Optional[List[int]] = None,
+    min_obs: int = 60,
 ) -> Dict[int, float]:
     """Calculate Pearson correlation between a feature and a target across multiple lags."""
     lag_list = lags or [0, 1, 3, 6, 12]
@@ -35,7 +34,7 @@ def evaluate_lagged_correlations(
         shifted_feature = df[feature_col].shift(lag)
         # Valid pairwise observations
         valid = df[[target_col]].join(shifted_feature.rename("feat")).dropna()
-        if len(valid) >= 30:
+        if len(valid) >= min_obs:
             corr = valid[target_col].corr(valid["feat"])
             results[lag] = float(corr) if not np.isnan(corr) else 0.0
         else:
@@ -49,6 +48,7 @@ def rank_macroeconomic_features(
     feature_cols: List[str],
     targets: Optional[List[str]] = None,
     lags: Optional[List[int]] = None,
+    min_obs: int = 60,
     output_path: Optional[Path] = None,
 ) -> pd.DataFrame:
     """Compute composite correlation ranking across all targets and lags.
@@ -73,7 +73,7 @@ def rank_macroeconomic_features(
         abs_corrs = []
 
         for target in available_targets:
-            lag_corrs = evaluate_lagged_correlations(df, feat, target, lag_list)
+            lag_corrs = evaluate_lagged_correlations(df, feat, target, lag_list, min_obs=min_obs)
             # Find best lag for this target
             best_lag = max(lag_corrs.keys(), key=lambda l: abs(lag_corrs[l]))
             best_val = lag_corrs[best_lag]
