@@ -1,6 +1,4 @@
 """Hydrocarbons data ingestion, validation, and cleaning pipeline.
-
-Corresponds to Section 3 of agents.md and preliminary EDA.
 """
 
 from pathlib import Path
@@ -101,6 +99,7 @@ def build_national_wide_table(df: pd.DataFrame) -> pd.DataFrame:
     ).rename(columns={
         "Gas oil": "venta_gasoil",
         "Nafta (total)": "venta_nafta",
+        "Nafta": "venta_nafta",
     })
 
     # B) Production (Producción de Petróleo Crudo y Gas Natural)
@@ -132,10 +131,14 @@ def build_national_wide_table(df: pd.DataFrame) -> pd.DataFrame:
     ).rename(columns={
         "Gas oil": "precio_gasoil",
         "Nafta (total)": "precio_nafta",
+        "Nafta": "precio_nafta",
+        "Petróleo crudo": "precio_crudo_interno",
+        "Gas natural": "precio_gas_interno",
     })
 
     # Join wide frames
     tabla_ancha = pivot_ventas.join(pivot_prod, how="outer").join(pivot_precios, how="outer")
+    tabla_ancha.columns.name = None
     tabla_ancha = tabla_ancha.sort_index()
 
     logger.info(f"Constructed national table with shape {tabla_ancha.shape}.")
