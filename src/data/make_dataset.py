@@ -1,7 +1,6 @@
 """Master dataset builder module.
 
-Integrates cleaned hydrocarbons time-series with exogeneous macroeconomic
-features into a unified monthly modeling dataset. Corresponds to Section 5 of agents.md.
+Integrates cleaned hydrocarbons time-series with exogeneous macroeconomic features into a unified monthly modeling dataset.
 """
 
 from pathlib import Path

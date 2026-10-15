@@ -1,6 +1,4 @@
 """Time-series lag features and rolling statistics generator.
-
-Corresponds to Section 7 of agents.md.
 """
 
 from typing import List, Optional

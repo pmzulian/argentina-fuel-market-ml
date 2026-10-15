@@ -1,6 +1,4 @@
 """Macroeconomic series ingestion, normalization, and filtering pipeline.
-
-Corresponds to Sections 3 & 4 of agents.md.
 """
 
 from pathlib import Path

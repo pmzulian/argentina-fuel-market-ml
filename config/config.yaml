@@ -33,7 +33,7 @@ targets:
   - "produccion_petroleo"
   - "produccion_gas"
 
-# Primary objective: internal fuel price forecasting (see agents.md addendum)
+# Primary objective: internal fuel price forecasting
 price_targets:
   - "precio_gasoil"
   - "precio_nafta"

@@ -65,7 +65,7 @@ TARGETS = _config.get("targets", [
     "produccion_gas",
 ])
 
-# Primary forecasting objective: internal fuel prices (see agents.md addendum).
+# Primary forecasting objective: internal fuel prices.
 PRICE_TARGETS = _config.get("price_targets", [
     "precio_gasoil",
     "precio_nafta",
