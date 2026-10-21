@@ -1,4 +1,4 @@
-# 🛢️ Mercado de Hidrocarburos en Argentina: ML & Time Series Forecasting
+# 🛢️ Argentina's hydrocarbons and retail fuel markets: ML & Time Series Forecasting
 
 [![Python Version](https://img.shields.io/badge/Python-3.10%2B-blue.svg)](https://www.python.org/)
 [![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
