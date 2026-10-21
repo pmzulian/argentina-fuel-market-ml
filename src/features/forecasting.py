@@ -22,7 +22,18 @@ def prepare_features_and_targets(
     Contemporaneous target and exogenous values are excluded from the model
     features; only lagged observations and known-in-advance calendar fields stay.
     """
-    df_feat = add_calendar_features(df.copy())
+    df_feat = df.copy()
+    forecast_dates = df_feat.index + pd.DateOffset(months=horizon)
+    calendar_features = add_calendar_features(pd.DataFrame(index=forecast_dates))
+    calendar_features.index = df_feat.index
+    for column in calendar_features:
+        df_feat[column] = calendar_features[column]
+    for price_target in PRICE_TARGETS:
+        coverage_flag = f"{price_target}_below_coverage_threshold"
+        if price_target in df_feat and coverage_flag in df_feat:
+            low_coverage = df_feat[coverage_flag].fillna(True).astype(bool)
+            df_feat.loc[low_coverage, price_target] = np.nan
+
     calendar_cols = {
         "mes",
         "trimestre",
@@ -39,6 +50,7 @@ def prepare_features_and_targets(
         for column in df_feat.columns
         if column not in core_cols
         and pd.api.types.is_numeric_dtype(df_feat[column])
+        and not column.endswith(("_stations_observed", "_below_coverage_threshold"))
     ]
     priority_terms = (
         "petroleo_brent",
@@ -67,10 +79,22 @@ def prepare_features_and_targets(
     )
     df_feat["__y__"] = df_feat[target_col].shift(-horizon)
     df_feat = df_feat.dropna(subset=["__y__", f"{target_col}_lag_1"])
+    coverage_flag = f"{target_col}_below_coverage_threshold"
+    if coverage_flag in df_feat:
+        target_has_coverage = ~df_feat[coverage_flag].shift(-horizon).fillna(True).astype(bool)
+        df_feat = df_feat.loc[target_has_coverage]
 
     y = df_feat["__y__"]
-    drop_cols = core_cols + [
-        column for column in numeric_cols if column not in calendar_cols
-    ] + ["__y__"]
+    diagnostic_cols = [
+        column
+        for column in df_feat.columns
+        if column.endswith(("_stations_observed", "_below_coverage_threshold"))
+    ]
+    drop_cols = (
+        core_cols
+        + [column for column in numeric_cols if column not in calendar_cols]
+        + diagnostic_cols
+        + ["__y__"]
+    )
     X = df_feat.drop(columns=drop_cols).select_dtypes(include=[np.number])
     return X, y

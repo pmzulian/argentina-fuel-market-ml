@@ -98,3 +98,37 @@ def test_evaluate_lagged_correlations_and_ranking(tmp_path):
     assert len(ranking) == 1
     assert ranking["composite_score"].iloc[0] > 0.9
     assert out_file.exists()
+
+
+def test_price_forecasting_excludes_low_coverage_target_and_features():
+    dates = pd.date_range("2020-01-01", periods=36, freq="MS")
+    df = pd.DataFrame(
+        {
+            "precio_gasoil": np.arange(100.0, 136.0),
+            "precio_gasoil_stations_observed": 10,
+            "precio_gasoil_below_coverage_threshold": False,
+        },
+        index=dates,
+    )
+    df.loc[dates[24], "precio_gasoil_below_coverage_threshold"] = True
+
+    features, target = prepare_features_and_targets(df, "precio_gasoil", horizon=1)
+
+    assert dates[23] not in features.index
+    assert "precio_gasoil_stations_observed" not in features.columns
+    assert "precio_gasoil_below_coverage_threshold" not in features.columns
+    assert "precio_gasoil_stations_observed_lag_1" not in features.columns
+    assert "precio_gasoil_below_coverage_threshold_lag_1" not in features.columns
+
+
+def test_forecast_calendar_features_refer_to_target_month():
+    dates = pd.date_range("2020-01-01", periods=36, freq="MS")
+    df = pd.DataFrame(
+        {"venta_gasoil": np.arange(100.0, 136.0)},
+        index=dates,
+    )
+
+    features, _ = prepare_features_and_targets(df, "venta_gasoil", horizon=1)
+
+    assert features.loc[dates[1], "mes"] == 3
+    assert features.loc[dates[1], "trimestre"] == 1
