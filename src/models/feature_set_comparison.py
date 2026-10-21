@@ -1,4 +1,4 @@
-"""Nested feature-block ablation, evaluated on Validation folds only.
+"""Incremental comparison of nested feature sets, evaluated on Validation folds only.
 
 Sample, folds and Persistence reference come from `temporal_protocol` /
 `candidate_validation`. The target is the relative change y(t+h)/y(t-1) - 1, rescaled
@@ -35,7 +35,7 @@ from src.models.temporal_protocol import (
 )
 from src.utils.helpers import setup_logger
 
-logger = setup_logger("feature_ablation")
+logger = setup_logger("feature_set_comparison")
 
 SELECTION_TOLERANCE = 1.02
 
@@ -44,7 +44,9 @@ def _set_name(blocks) -> str:
     return "+".join(blocks)
 
 
-def build_feature_ablation(master: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+def build_feature_set_comparison(
+    master: pd.DataFrame,
+) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     """Return (per-fold metrics, pooled summary, selected set per model)."""
     master = master.sort_index()
     folds, protocol = build_protocol_tables(master)
@@ -142,19 +144,19 @@ def build_feature_ablation(master: pd.DataFrame) -> tuple[pd.DataFrame, pd.DataF
     return per_fold, pooled, selected
 
 
-def run_feature_ablation(
+def run_feature_set_comparison(
     master_path: Optional[Path] = None, output_dir: Optional[Path] = None
 ) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
     master = pd.read_csv(master_path or MASTER_DATASET_PATH, index_col=0, parse_dates=True)
-    per_fold, pooled, selected = build_feature_ablation(master)
+    per_fold, pooled, selected = build_feature_set_comparison(master)
     out = output_dir or METRICS_DIR
     out.mkdir(parents=True, exist_ok=True)
-    per_fold.to_csv(out / "feature_ablation_folds.csv", index=False)
-    pooled.to_csv(out / "feature_ablation_summary.csv", index=False)
-    selected.to_csv(out / "feature_ablation_selected.csv", index=False)
-    logger.info(f"Feature ablation tables written to {out}.")
+    per_fold.to_csv(out / "feature_set_comparison_folds.csv", index=False)
+    pooled.to_csv(out / "feature_set_comparison_summary.csv", index=False)
+    selected.to_csv(out / "feature_set_comparison_selected.csv", index=False)
+    logger.info(f"Incremental feature-set comparison tables written to {out}.")
     return per_fold, pooled, selected
 
 
 if __name__ == "__main__":
-    run_feature_ablation()
+    run_feature_set_comparison()

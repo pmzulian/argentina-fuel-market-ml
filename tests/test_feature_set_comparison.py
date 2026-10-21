@@ -5,7 +5,7 @@ from sklearn.linear_model import Ridge
 from sklearn.pipeline import make_pipeline
 
 from src.features.regression_features import NESTED_SETS, build_block_features, columns_for_set
-from src.models import feature_ablation as fa
+from src.models import feature_set_comparison as comparison
 
 
 def _master(months: int = 150) -> pd.DataFrame:
@@ -51,22 +51,25 @@ def test_nested_sets_grow_by_one_block_and_columns_are_unique():
         previous = set(columns)
 
 
-def test_ablation_never_reads_test_and_selects_simplest_within_tolerance(monkeypatch):
+def test_comparison_never_reads_test_and_selects_simplest_within_tolerance(monkeypatch):
     monkeypatch.setattr(
-        fa, "build_candidate_models",
+        comparison, "build_candidate_models",
         lambda: {"Ridge": make_pipeline(SimpleImputer(), Ridge(alpha=1.0))},
     )
     master = _master()
-    per_fold, pooled, selected = fa.build_feature_ablation(master)
+    per_fold, pooled, selected = comparison.build_feature_set_comparison(master)
     assert set(per_fold.fold) <= {"2021", "2022", "2023"}
 
     changed = master.copy()
     changed.loc["2024-01-01":, ["precio_gasoil", "precio_nafta"]] = 1e9
-    per_fold_changed, _, _ = fa.build_feature_ablation(changed)
+    per_fold_changed, _, _ = comparison.build_feature_set_comparison(changed)
     pd.testing.assert_frame_equal(per_fold, per_fold_changed)
 
     key = ["target", "horizon", "coverage_rule", "model"]
     for _, row in selected.iterrows():
         group = pooled[(pooled[key] == row[key]).all(axis=1)]
-        ok = group[group.pooled_MAE <= group.pooled_MAE.min() * fa.SELECTION_TOLERANCE]
+        ok = group[
+            group.pooled_MAE
+            <= group.pooled_MAE.min() * comparison.SELECTION_TOLERANCE
+        ]
         assert row.n_blocks == ok.n_blocks.min()

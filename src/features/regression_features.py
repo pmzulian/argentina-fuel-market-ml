@@ -1,4 +1,4 @@
-"""Explicit feature catalog for the price regression, grouped in ablation blocks.
+"""Explicit feature catalog for price regression, grouped for incremental comparison.
 
 Every feature at forecast origin t uses only observations dated t-1 or earlier
 (`shift(1)`), so the horizon never leaks the future target. Series are expressed as
