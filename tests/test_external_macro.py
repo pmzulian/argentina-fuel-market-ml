@@ -65,6 +65,7 @@ def test_monthly_features_derive_inflation_and_average_fx():
 def test_master_left_joins_external_macro_without_dropping_months(tmp_path):
     hydro_path = tmp_path / "hydro.csv"
     external_path = tmp_path / "external.csv"
+    retail_path = tmp_path / "retail.csv"
     output_path = tmp_path / "master.csv"
     dates = pd.to_datetime(["1993-01-01", "2017-01-01"])
     pd.DataFrame({"venta_gasoil": [1.0, 2.0]}, index=dates).rename_axis(
@@ -78,6 +79,17 @@ def test_master_left_joins_external_macro_without_dropping_months(tmp_path):
         },
         index=pd.to_datetime(["2017-01-01"]),
     ).rename_axis("indice_tiempo").to_csv(external_path)
+    pd.DataFrame(
+        {
+            "precio_gasoil": [200.0],
+            "precio_gasoil_stations_observed": [10],
+            "precio_gasoil_below_coverage_threshold": [False],
+            "precio_nafta": [220.0],
+            "precio_nafta_stations_observed": [11],
+            "precio_nafta_below_coverage_threshold": [False],
+        },
+        index=pd.to_datetime(["2017-01-01"]),
+    ).rename_axis("fecha").to_csv(retail_path)
 
     master = build_master_dataset(
         hydro_path=hydro_path,
@@ -85,6 +97,7 @@ def test_master_left_joins_external_macro_without_dropping_months(tmp_path):
         oil_path=tmp_path / "missing_oil.csv",
         output_path=output_path,
         external_macro_path=external_path,
+        retail_path=retail_path,
     )
 
     assert len(master) == 2
@@ -92,6 +105,8 @@ def test_master_left_joins_external_macro_without_dropping_months(tmp_path):
     assert master.loc[
         "2017-01-01", "tipo_cambio_mayorista_promedio_ars_usd"
     ] == pytest.approx(16.0)
+    assert master.loc["2017-01-01", "precio_gasoil"] == pytest.approx(200.0)
+    assert master.loc["2017-01-01", "precio_nafta"] == pytest.approx(220.0)
     assert output_path.exists()
 
 

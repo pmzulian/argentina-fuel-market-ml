@@ -12,6 +12,8 @@ from src.config import (
     PROCESSED_MACRO_PATH,
     PROCESSED_OIL_PRICES_PATH,
     PROCESSED_EXTERNAL_MACRO_PATH,
+    PROCESSED_RETAIL_PRICES_PATH,
+    RAW_RETAIL_FUEL_PRICES_PATH,
     MASTER_DATASET_PATH,
 )
 from src.utils.helpers import setup_logger
@@ -25,6 +27,7 @@ def build_master_dataset(
     oil_path: Optional[Path] = None,
     output_path: Optional[Path] = None,
     external_macro_path: Optional[Path] = None,
+    retail_path: Optional[Path] = None,
 ) -> pd.DataFrame:
     """Merge hydrocarbons targets, macroeconomic indicators, and international oil
     prices (Brent/WTI, when available), and recent CPI/FX features into a
@@ -36,6 +39,8 @@ def build_master_dataset(
         oil_path: Path to the external Brent/WTI monthly CSV (see fetch_external_prices.py).
         external_macro_path: Path to monthly CPI/inflation/FX features
             (see fetch_external_macro.py).
+        retail_path: Path to monthly retail fuel-price targets. If omitted and
+            the processed file is missing, it is built from the downloaded raw source.
         output_path: Destination path for the master ML dataset.
 
     Returns:
@@ -45,6 +50,7 @@ def build_master_dataset(
     m_path = macro_path or PROCESSED_MACRO_PATH
     o_path = oil_path or PROCESSED_OIL_PRICES_PATH
     e_path = external_macro_path or PROCESSED_EXTERNAL_MACRO_PATH
+    r_path = retail_path or PROCESSED_RETAIL_PRICES_PATH
     out_path = output_path or MASTER_DATASET_PATH
 
     if not h_path.exists():
@@ -86,6 +92,36 @@ def build_master_dataset(
             f"External CPI/FX file not found at {e_path}. "
             "Run fetch_external_macro.py to enable these features."
         )
+
+    if not r_path.exists():
+        if retail_path is not None or not RAW_RETAIL_FUEL_PRICES_PATH.exists():
+            raise FileNotFoundError(
+                f"Monthly retail fuel-price targets not found at: {r_path}. "
+                "Run `python -m src.data.clean_retail_fuel_prices` first."
+            )
+        from src.data.clean_retail_fuel_prices import build_monthly_retail_prices
+
+        build_monthly_retail_prices(output_path=r_path)
+
+    logger.info(f"Loading monthly retail fuel-price targets from {r_path}...")
+    df_retail = pd.read_csv(r_path, index_col=0, parse_dates=True)
+    retail_columns = [
+        "precio_gasoil",
+        "precio_gasoil_stations_observed",
+        "precio_gasoil_below_coverage_threshold",
+        "precio_nafta",
+        "precio_nafta_stations_observed",
+        "precio_nafta_below_coverage_threshold",
+    ]
+    missing_columns = set(retail_columns).difference(df_retail.columns)
+    if missing_columns:
+        raise ValueError(
+            f"Monthly retail file is missing target or coverage columns: {sorted(missing_columns)}. "
+            "Regenerate it with `python -m src.data.clean_retail_fuel_prices`."
+        )
+    # The retail pump-price series are the project's primary price targets.
+    master = master.drop(columns=["precio_gasoil", "precio_nafta"], errors="ignore")
+    master = master.join(df_retail[retail_columns], how="left")
 
     master = master.sort_index()
     master.index.name = "fecha"

@@ -30,6 +30,10 @@ data/raw/serie-mensual-1.csv
 data/raw/serie-mensual-2.csv
 data/raw/precios-historicos.csv
 data/processed/retail_station_month_latest_reports.csv
+data/processed/precios_combustibles_minoristas_mensuales.csv
+data/processed/precios_minoristas_mensuales_por_grado.csv
+data/processed/sensibilidad_cobertura_precios_minoristas.csv
+data/processed/calidad_fuente_precios_minoristas.csv
 
 /raw/*
 !/raw/.gitkeep
