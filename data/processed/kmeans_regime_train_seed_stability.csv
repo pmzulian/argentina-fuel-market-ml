@@ -1,0 +1,4 @@
+candidate,ari_min,ari_median,ari_max,minimum_cluster_n,median_minimum_cluster_n
+solo_nafta_robust_k3,0.9540404256012014,0.9923258601179631,1.0,81,81.0
+solo_nafta_standard_k3,0.9638308616097002,0.9845187170542837,1.0,81,81.0
+tres_variables_standard_k3,1.0,1.0,1.0,88,88.0

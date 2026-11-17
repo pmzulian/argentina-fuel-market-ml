@@ -1,0 +1,4 @@
+candidate,train_end_a,train_end_b,n_common_historical_months,common_first_date,common_last_date,ari
+tres_variables_standard_k3,2016-12-01,2018-12-01,264,1995-01-01,2016-12-01,0.9671108769014733
+tres_variables_standard_k3,2016-12-01,2020-12-31,264,1995-01-01,2016-12-01,0.7689328919351606
+tres_variables_standard_k3,2018-12-01,2020-12-31,264,1995-01-01,2016-12-01,0.7586757781156153

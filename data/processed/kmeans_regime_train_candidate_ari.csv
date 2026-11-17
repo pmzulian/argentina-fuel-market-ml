@@ -1,0 +1,4 @@
+candidate_a,candidate_b,n_common_train_months,ari
+tres_variables_standard_k3,solo_nafta_standard_k3,312,0.5643129288064181
+tres_variables_standard_k3,solo_nafta_robust_k3,312,0.5894245569089747
+solo_nafta_standard_k3,solo_nafta_robust_k3,312,0.9589619698335862

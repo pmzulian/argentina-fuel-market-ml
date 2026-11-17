@@ -1,0 +1,7 @@
+fecha,split,feature,n_periods,n_observed,coverage,n_missing,max_missing_run,first_observed,last_observed
+0,train,venta_gasoil_yoy,336,312,0.9285714285714286,24,24,1995-01-01,2020-12-01
+1,train,venta_nafta_yoy,336,312,0.9285714285714286,24,24,1995-01-01,2020-12-01
+2,train,petroleo_brent_internacional_mom,336,335,0.9970238095238095,1,1,1993-02-01,2020-12-01
+3,validacion,venta_gasoil_yoy,36,36,1.0,0,0,2021-01-01,2023-12-01
+4,validacion,venta_nafta_yoy,36,36,1.0,0,0,2021-01-01,2023-12-01
+5,validacion,petroleo_brent_internacional_mom,36,36,1.0,0,0,2021-01-01,2023-12-01
