@@ -49,11 +49,3 @@ plt.close(figure)
 ```
 
 La imagen muestra el histórico completo con escala simétrica logarítmica y una vista lineal desde 2017; ambas conservan los extremos de su período y distinguen la cobertura de los dos meses.
-
-## Community Cloud
-
-Tras revisar y publicar los archivos de `app/` y los artefactos K-Means requeridos en el repositorio de GitHub, crear una aplicación en Streamlit Community Cloud, seleccionar el repositorio y rama, y usar `app/main.py` como archivo de entrada. Community Cloud puede localizar `app/requirements.txt` junto al archivo de entrada.
-
-La aplicación es para audiencia pública: confirmar explícitamente la configuración de acceso y revisar que todos los datos versionados sean adecuados para su divulgación. Verificar los ocho capítulos y filtros tras el despliegue. Los archivos ignorados de `reports/` y `docs/` no estarán disponibles automáticamente; por eso la aplicación usa las copias indicadas arriba.
-
-Los gráficos estáticos de `assets/` pueden adjuntarse a una presentación, conservando las fechas, unidades y limitaciones indicadas arriba.

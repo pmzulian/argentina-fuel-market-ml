@@ -27,6 +27,8 @@ The current research workflow is designed to:
 
 The validation workflow selected ElasticNet for the tested price horizons and evaluated it once on a final Test period. K-Means was assessed separately through temporal validation and stability checks. Neither study provides evidence for an operational forecasting recommendation.
 
+For the complete study, methodology, results and limitations, see the [final report in Spanish](INFORME_FINAL.md). The [reports index](reports/README.md) describes the historical evidence and figures. An interactive retrospective presentation is available in [app/](app/).
+
 ---
 
 ## 🎯 Forecasting Objectives
@@ -294,7 +296,7 @@ These stages use expanding validation folds; the completed price-model selection
 
 ### C. Final evaluation
 
-`python -m src.models.final_evaluation` fits the frozen validation-selected models and evaluates the final Test. **The current Test has already been consumed**; do not use it for further tuning or selection. The script writes the frozen specification, predictions, metrics and chart under `reports/`. It refuses a repeat only when the local `final_test.lock` exists; the ignored reports directory and lock are not a durable version-control safeguard.
+`python -m src.models.final_evaluation` fits the frozen validation-selected models and evaluates the final Test. **The current Test has already been consumed**; do not use it for further tuning or selection. The script writes the frozen specification, predictions, metrics and chart under `reports/`. It refuses a repeat only when the local `final_test.lock` exists; that lock remains ignored and is not a durable version-control safeguard. Running analyses can overwrite the published snapshots: review changes before committing.
 
 For exploration, launch Jupyter with `jupyter lab`. Use `notebooks/retail_fuel_prices_eda.ipynb` for station/grade EDA. Treat `notebooks/04_model_training_forecasting.ipynb` as historical exploratory material, not as the source of the reported final metrics.
 
