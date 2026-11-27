@@ -1,0 +1,58 @@
+[
+  {
+    "target": "precio_gasoil",
+    "horizon": 1,
+    "model": "ElasticNet",
+    "formulation": "cambio_relativo",
+    "feature_set": "propio",
+    "params": {
+      "alpha": 1.0,
+      "l1_ratio": 0.2
+    },
+    "selection_reason": "mejor lineal",
+    "validation_pooled_MAE": 30.09882843690354,
+    "validation_persistence_MAE": 48.019047619047626
+  },
+  {
+    "target": "precio_gasoil",
+    "horizon": 3,
+    "model": "ElasticNet",
+    "formulation": "cambio_relativo",
+    "feature_set": "propio+otro+calendario",
+    "params": {
+      "alpha": 0.5,
+      "l1_ratio": 0.8
+    },
+    "selection_reason": "mejor lineal",
+    "validation_pooled_MAE": 36.97404892513728,
+    "validation_persistence_MAE": 78.00526315789473
+  },
+  {
+    "target": "precio_nafta",
+    "horizon": 1,
+    "model": "ElasticNet",
+    "formulation": "cambio_relativo",
+    "feature_set": "propio+otro+calendario",
+    "params": {
+      "alpha": 1.0,
+      "l1_ratio": 0.5
+    },
+    "selection_reason": "mejor lineal",
+    "validation_pooled_MAE": 27.659221427444542,
+    "validation_persistence_MAE": 42.65526315789474
+  },
+  {
+    "target": "precio_nafta",
+    "horizon": 3,
+    "model": "ElasticNet",
+    "formulation": "cambio_relativo",
+    "feature_set": "propio+otro+calendario",
+    "params": {
+      "alpha": 1.0,
+      "l1_ratio": 0.8
+    },
+    "selection_reason": "mejor lineal",
+    "validation_pooled_MAE": 40.33158772544471,
+    "validation_persistence_MAE": 68.98888888888888
+  }
+]

@@ -51,6 +51,7 @@ models/*
 *.onnx
 
 reports/figures/*
-!reports/figures/.gitkeep
+!reports/figures/*.png
 reports/metrics/*
-!reports/metrics/.gitkeep
+!reports/metrics/*.csv
+!reports/metrics/final_model_spec.json

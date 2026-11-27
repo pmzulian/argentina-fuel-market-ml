@@ -1,0 +1,5 @@
+target,horizon,formulation,feature_set,model,config_id,params,valid_folds,folds_beating_persistence,n_eval_pairs,fold_MAE_std,mean_train_MAE,pooled_MAE,persistence_MAE,mae_vs_persistence,n_configs_tried,selection_reason
+precio_gasoil,1,cambio_relativo,propio,ElasticNet,9,"{'alpha': 1.0, 'l1_ratio': 0.2}",2,2,21,19.273803137406283,3.9986401496548787,30.09882843690354,48.019047619047626,0.6268101915658213,12,mejor lineal
+precio_gasoil,3,cambio_relativo,propio+otro+calendario,ElasticNet,8,"{'alpha': 0.5, 'l1_ratio': 0.8}",2,2,19,22.805992256305096,5.536849104386673,36.974048925137275,78.00526315789473,0.4739942848509603,12,mejor lineal
+precio_nafta,1,cambio_relativo,propio+otro+calendario,ElasticNet,10,"{'alpha': 1.0, 'l1_ratio': 0.5}",2,2,19,24.466006370235878,2.8601854158291653,27.659221427444542,42.65526315789474,0.6484363096075592,12,mejor lineal
+precio_nafta,3,cambio_relativo,propio+otro+calendario,ElasticNet,11,"{'alpha': 1.0, 'l1_ratio': 0.8}",2,2,18,32.58685250972797,4.57575262681021,40.331587725444706,68.98888888888888,0.5846099042180745,12,mejor lineal
