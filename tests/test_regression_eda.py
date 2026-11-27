@@ -1,9 +1,11 @@
 import pandas as pd
 import pytest
+import matplotlib.pyplot as plt
 
 from src.visualization.regression_eda import (
     _last_complete_calendar_month,
     _monthly_changes,
+    _monthly_changes_figure,
     _provisional_coverage_threshold,
     build_regression_eda,
 )
@@ -46,6 +48,31 @@ def test_provisional_coverage_threshold_uses_development_period_only():
         target_column="target",
         coverage_column="stations",
     ) == pytest.approx(1200.0)
+
+
+def test_monthly_changes_figure_preserves_extremes_and_recent_low_coverage():
+    changes = pd.DataFrame(
+        [
+            ("precio_gasoil", "2002-03-01", 1466.0, False),
+            ("precio_gasoil", "2023-12-01", 63.0, True),
+            ("precio_gasoil", "2025-01-01", -2.0, False),
+            ("precio_nafta", "2014-01-01", 1277.0, False),
+            ("precio_nafta", "2023-12-01", 62.0, True),
+        ],
+        columns=["target", "fecha", "variacion_pct", "passes_provisional_coverage"],
+    )
+    figure = _monthly_changes_figure(changes)
+    try:
+        gasoil_history, gasoil_recent, nafta_history, nafta_recent = figure.axes
+        assert gasoil_history.get_yscale() == "symlog"
+        assert gasoil_recent.get_yscale() == "linear"
+        assert gasoil_history.collections[1].get_offsets()[:, 1].tolist() == [1466.0, -2.0]
+        assert gasoil_recent.collections[0].get_offsets()[:, 1].tolist() == [63.0]
+        assert gasoil_recent.collections[1].get_offsets()[:, 1].tolist() == [-2.0]
+        assert nafta_history.collections[1].get_offsets()[:, 1].tolist() == [1277.0]
+        assert nafta_recent.collections[0].get_offsets()[:, 1].tolist() == [62.0]
+    finally:
+        plt.close(figure)
 
 
 def test_build_regression_eda_writes_tables_and_figures(tmp_path):

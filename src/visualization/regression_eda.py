@@ -5,6 +5,7 @@ from pathlib import Path
 import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
+from matplotlib.figure import Figure
 
 from src.config import (
     FIGURES_DIR,
@@ -296,37 +297,76 @@ def _plot_coverage(monthly: pd.DataFrame, output_dir: Path) -> None:
     plt.close(figure)
 
 
+def _monthly_changes_figure(monthly_changes: pd.DataFrame) -> Figure:
+    figure, axes = plt.subplots(2, 2, figsize=(16, 9), constrained_layout=True)
+    colors = {True: "#247a70", False: "#b45c36"}
+    labels = {
+        True: "Ambos meses alcanzan la referencia",
+        False: "Al menos un mes no alcanza la referencia",
+    }
+    for row, (target, specification) in enumerate(TARGETS.items()):
+        changes = monthly_changes.loc[
+            monthly_changes["target"].eq(target)
+            & monthly_changes["variacion_pct"].notna()
+        ].copy()
+        changes["fecha"] = pd.to_datetime(changes["fecha"])
+        recent = changes.loc[changes["fecha"].ge(pd.Timestamp("2017-01-01"))]
+        for column, sample in enumerate((changes, recent)):
+            ax = axes[row, column]
+            ax.axhline(0, color="#5e6966", linewidth=0.9, zorder=0)
+            for covered in (True, False):
+                group = sample.loc[sample["passes_provisional_coverage"].eq(covered)]
+                ax.scatter(
+                    group["fecha"],
+                    group["variacion_pct"],
+                    s=32,
+                    alpha=0.8,
+                    color=colors[covered],
+                    marker="o" if covered else "D",
+                    label=labels[covered],
+                )
+            if column == 0:
+                ax.set_yscale("symlog", linthresh=10)
+                if not sample.empty:
+                    extreme = sample.iloc[sample["variacion_pct"].abs().to_numpy().argmax()]
+                    ax.annotate(
+                        f"{extreme['fecha']:%Y-%m}: {extreme['variacion_pct']:+.1f}%",
+                        (extreme["fecha"], extreme["variacion_pct"]),
+                        xytext=(8, -15),
+                        textcoords="offset points",
+                        fontsize=9,
+                    )
+            view = (
+                "Histórico completo · escala simétrica logarítmica"
+                if column == 0 else "Desde 2017 · escala lineal"
+            )
+            ax.set_title(f"{specification['label']} — {view} (n={len(sample)})", loc="left")
+            ax.set_ylabel("Variación mensual (%)")
+            ax.set_xlabel("Mes del cambio")
+            ax.grid(axis="y", alpha=0.2)
+            ax.spines[["top", "right"]].set_visible(False)
+    handles, legend_labels = axes[0, 0].get_legend_handles_labels()
+    figure.legend(
+        handles,
+        legend_labels,
+        loc="outside lower center",
+        ncol=2,
+        title=(
+            "Referencia provisional: 80% de la mediana de estaciones reportantes "
+            "en desarrollo hasta 2023; no garantiza representatividad.\n"
+            "Escala histórica: lineal entre -10% y +10%, logarítmica fuera de ese tramo."
+        ),
+    )
+    figure.suptitle("Cambios entre meses consecutivos con precio observado", fontsize=17)
+    return figure
+
+
 def _plot_changes(
     monthly_changes: pd.DataFrame,
     seasonality: pd.DataFrame,
     output_dir: Path,
 ) -> None:
-    figure, axes = plt.subplots(2, 1, figsize=(13, 8))
-    for ax, target in zip(axes, TARGETS):
-        changes = monthly_changes.loc[monthly_changes["target"].eq(target)]
-        covered = changes["passes_provisional_coverage"]
-        ax.axhline(0, color="black", linewidth=0.8)
-        ax.scatter(
-            changes.loc[~covered, "fecha"],
-            changes.loc[~covered, "variacion_pct"],
-            s=10,
-            alpha=0.5,
-            color="#c44e52",
-            label="No alcanza umbral provisional",
-        )
-        ax.scatter(
-            changes.loc[covered, "fecha"],
-            changes.loc[covered, "variacion_pct"],
-            s=10,
-            alpha=0.7,
-            color="#1f77b4",
-            label="Alcanza umbral provisional",
-        )
-        ax.set_title(f"{target}: variación entre meses consecutivos")
-        ax.set_ylabel("% mensual")
-        ax.legend(loc="upper left")
-        ax.grid(alpha=0.25)
-    figure.tight_layout()
+    figure = _monthly_changes_figure(monthly_changes)
     figure.savefig(output_dir / "regression_eda_monthly_changes.png", dpi=180)
     plt.close(figure)
 
