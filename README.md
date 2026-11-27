@@ -8,7 +8,7 @@
 [![Jupyter](https://img.shields.io/badge/Jupyter-Lab%20%2F%20Notebook-orange?logo=jupyter)](https://jupyter.org/)
 [![Status](https://img.shields.io/badge/Status-In%20Active%20Development-success.svg)]()
 
-> **Exploratory Data Analysis and forecasting research for Argentina's hydrocarbons and retail fuel markets.**
+> **Exploratory Data Analysis, forecasting, and unsupervised learning research for Argentina's hydrocarbons and retail fuel markets.**
 > Combines national hydrocarbons series, station-level retail prices from the Secretaría de Energía, international oil benchmarks, and macroeconomic indicators. The primary forecasting targets are monthly median retail prices for gasoline and diesel; grade-level prices are retained for exploration, while demand and production are secondary tracks.
 
 ---
@@ -23,8 +23,9 @@ The current research workflow is designed to:
 3. **Integrate** `precio_nafta` and `precio_gasoil` into the master alongside official macroeconomic indicators and Brent/WTI benchmarks where temporal coverage permits.
 4. **Prepare** the monthly price targets and secondary market targets with features available at the forecast origin and no contemporaneous leakage.
 5. **Benchmark and explain** candidate forecasts against temporal baselines before claiming model improvements or economic drivers.
+6. **Explore** whether months have similar sales and international oil-price changes using K-Means, separately from forecasting.
 
-The validation workflow selected ElasticNet for the tested price horizons and evaluated it once on a final Test period. The results are exploratory and do not support an operational model recommendation.
+The validation workflow selected ElasticNet for the tested price horizons and evaluated it once on a final Test period. K-Means was assessed separately through temporal validation and stability checks. Neither study provides evidence for an operational forecasting recommendation.
 
 ---
 
@@ -131,6 +132,11 @@ flowchart TD
 ### 5. Evaluation and Explainability
 * Report MAE and RMSE in ARS/liter, plus SMAPE. Compare each forecast against preselected Persistence on the same dates.
 * SHAP utilities exist for tree models, but they do not establish causality and were not used to select the final retail-price model.
+
+### 6. Exploratory K-Means
+* The unit is a calendar month. The main matrix uses year-over-year changes in gasoil and nafta sales and month-over-month changes in Brent; retail prices were excluded because of limited Train coverage.
+* Use complete cases without imputation or automatic outlier removal. Fit scalers and K-Means on Train through 2020; assign 2021–2023 to frozen centroids. PCA is only a visualization of the scaled Train data.
+* Compare cluster profiles, sizes, inertia, silhouette and stability across scalers, variables, seeds and expanding windows. Clusters describe retrospective similarity, not causal economic regimes or forecasts; publication timing and source units remain to be verified for predictive use.
 
 ---
 
@@ -292,33 +298,77 @@ These stages use expanding validation folds; the completed price-model selection
 
 For exploration, launch Jupyter with `jupyter lab`. Use `notebooks/retail_fuel_prices_eda.ipynb` for station/grade EDA. Treat `notebooks/04_model_training_forecasting.ipynb` as historical exploratory material, not as the source of the reported final metrics.
 
+### D. Explore monthly profiles with K-Means
+
+Open [Notebook 05](notebooks/05_unsupervised_kmeans_regimes.ipynb) and run its cells in order. It loads the master through `2023-12`, reproduces the Train comparison and frozen validation, and displays diagnostics. The final regression Test from 2024 onward is not used in this notebook.
+
+The standalone validation and its focused tests can also be run with:
+
+```bash
+python -m src.models.kmeans_regime_validation
+python -m pytest tests/test_kmeans_regimes.py -q
+```
+
+Running the notebook or validation module regenerates K-Means validation artifacts in `data/processed/`. The versioned [Train metrics](data/processed/kmeans_regime_train_metrics.csv), [annual validation metrics](data/processed/kmeans_regime_validation_annual.csv) and [validation assignments](data/processed/kmeans_regime_validation_assignments.csv) record the current experiment; results may change if the master is refreshed.
+
+
 ---
 
 ## 📊 Results and Current Evidence
 
+### Supervised forecasting
+
 * The retail-price target is an unweighted monthly median of the latest daytime station/product reports. The source is irregular and station coverage falls sharply from mid-2025.
 * Baselines, incremental feature-set comparison and hyperparameter search were run on two usable expanding validation folds (2022 and 2023), using `flag_legacy`; 2021 did not meet the minimum sample requirement.
 * ElasticNet with relative price changes improved on Persistence during validation. The held-out Test did not confirm a reliable improvement: the selected model underperformed Persistence for gasoil, while the apparent nafta gains have confidence intervals that include no difference.
+* Final Test MAE, in ARS/liter, compares the frozen model and preselected Persistence on the same 23 dates per target/horizon:
+
+  | Target | Horizon | ElasticNet MAE | Persistence MAE | MAE ratio (95% CI) |
+  | :--- | ---: | ---: | ---: | :--- |
+  | Gasoil | 1 month | 119.0 | 106.4 | 1.12 (0.72–2.23) |
+  | Gasoil | 3 months | 223.8 | 206.4 | 1.08 (0.72–2.34) |
+  | Nafta | 1 month | 82.4 | 100.6 | 0.82 (0.49–1.57) |
+  | Nafta | 3 months | 163.7 | 207.8 | 0.79 (0.51–1.31) |
+
+  Ratios below 1 favor ElasticNet; all intervals include 1. Intervals use a three-month moving-block bootstrap with 2,000 resamples.
 * The final test contains 23 pairs per target/horizon through 2025-11. The temporal protocol counts 26 pairs; a feature-builder alignment issue explains the discrepancy. Results are exploratory, not evidence for operational forecasting.
+* An earlier exploratory run for sales and production improved over its baseline in 4 of 16 target/horizon combinations. It used a different protocol and does not constitute a final model selection for those targets. Notebook 04 also contains older price results that should not be mixed with the frozen evaluation above.
 * The final holdout has already been inspected. Any further model changes require new data or a new untouched evaluation period.
+
+### Unsupervised exploration: K-Means
+
+* The complete matrix contains 312 Train months through 2020 and 36 Validation months in 2021–2023; the initial 24 calendar months lack the required sales history. Standard and robust scalers were fitted on Train only.
+* The Train study compared three variable sets, two scalers and `k=1..5`. For the three-variable StandardScaler candidate, `k=3` had silhouette 0.271 and cluster sizes 127/97/88; nafta + Brent had silhouette 0.363 at `k=3`, but describes a narrower feature set. Neither score establishes natural regimes or a clear overall winner.
+* Three preselected `k=3` candidates were assigned to 2021–2023 without refitting. In 2021, 75–83% of assignments exceeded the 95th percentile of Train distances to their assigned centroids. Annual cluster shares changed, and the expanding-window adjusted Rand index ranged approximately from 0.759 to 0.967 on common historical months.
+* **Conclusion:** coverage supported the experiment, but it did not confirm temporally stable monthly regimes. Seed stability alone does not establish temporal stability; no K-Means labels are recommended for supervised forecasting without a separate, leakage-safe evaluation on new independent data.
 
 ---
 
 ## 🗺️ Project Roadmap & Status
 
 ### Completed for the current regression study
-- [x] Refresh and audit the official retail-price source; construct family-level monthly targets and rebuild the master dataset.
+- [x] Refresh and audit the official retail-price source; construct family-level monthly targets and build a master dataset. The audited source and master snapshots have different end dates.
 - [x] Perform retail-price EDA and verify selected extreme observations against source reports.
 - [x] Define target-date-based expanding validation folds, coverage variants and sample counts.
 - [x] Compare Persistence and rolling baselines with Ridge, ElasticNet, Random Forest and XGBoost.
 - [x] Run incremental feature-set comparisons and a limited temporal hyperparameter search for price horizons 1 and 3.
 - [x] Freeze the validation-selected models and inspect the final holdout once.
 
+### Completed for the unsupervised exploration
+- [x] Audit coverage and transformations; select sales changes and Brent for the initial experiment.
+- [x] Build complete-case matrices and fit StandardScaler and RobustScaler on Train only.
+- [x] Compare K-Means configurations and profiles in Train; use PCA as a visualization rather than the clustering space.
+- [x] Evaluate frozen assignments for 2021–2023 and assess sensitivity to seeds, features, scaling and expanding windows.
+- [x] Document the exploratory conclusion and reproduce the process in [Notebook 05](notebooks/05_unsupervised_kmeans_regimes.ipynb), without using the final regression Test.
+
 ### Remaining before any operational use
 - [ ] Fix and test the feature/target coverage alignment issue; the current final evaluation uses 23 pairs per cell while the temporal protocol counts 26.
 - [ ] Obtain a new untouched evaluation period or new data before reassessing models; the current Test has already been inspected.
 - [ ] Investigate the retail-source coverage decline after mid-2025 and continue the search for independent provincial/regulatory price data.
-- [ ] Complete a concise reproducibility and results report. Current evidence does not establish a reliable improvement over Persistence, so no model is approved for operational use.
+- [ ] Verify predictor publication timing and source units before a predictive use of K-Means or other contemporaneous indicators; evaluate any cluster-based features separately on a new independent period.
+- [ ] Extend the current temporal evaluation to the secondary sales/production targets if they are pursued; previous results remain exploratory. Logistic classification and a bounded decision-tree regressor are proposals, not completed experiments.
+
+The current roadmap is therefore **not fully complete**. Neither the supervised nor the unsupervised results justify an operational model.
 
 ---
 
